@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Cell Detection</title>
+    <style>
+        /* Basic styling to get you started */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .dashboard { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
+        .panel { text-align: center; }
+        .image-box { border: 2px dashed #ccc; padding: 20px; margin: 20px 0; border-radius: 10px; min-height: 200px; position: relative; }
+        #preview { max-width: 100%; border-radius: 8px; display: none; }
+        .counts { display: flex; gap: 15px; margin: 20px 0; }
+        .card { flex: 1; padding: 15px; border-radius: 10px; color: white; font-weight: bold; }
+        .rbc { background: #dc3545; }
+        .wbc { background: #007bff; }
+        .platelets { background: #ffc107; color: #333; }
+        button { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #218838; }
+        .download { background: #6c757d; margin-top: 10px; text-decoration: none; display: inline-block; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="panel">
+        <h1>🩸 Blood Cell Detection & Counting</h1>
+        <p class="subtitle">YOLO-based RBC, WBC & Platelets Analysis</p>
+
+        <input type="file" id="imageInput" accept="image/*" onchange="previewImage()">
+        <button onclick="uploadImage()">Analyze Image</button>
+
+        <div class="image-box">
+            <div id="placeholder">
+                <span>Image Preview</span>
+                <p>Select a blood smear image to begin</p>
+            </div>
+            <img id="preview" alt="Processed Result">
+        </div>
+
+        <div class="counts">
+            <div class="card rbc">
+                <h3>RBC</h3>
+                <span id="rbcCount">0</span>
+            </div>
+            <div class="card wbc">
+                <h3>WBC</h3>
+                <span id="wbcCount">0</span>
+            </div>
+            <div class="card platelets">
+                <h3>Platelets</h3>
+                <span id="plateletCount">0</span>
+            </div>
+        </div>
+
+        <div id="downloadArea" style="display: none;">
+            <a href="/download-report" target="_blank">
+                <button class="download">📄 Download PDF Report</button>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function previewImage() {
+        const file = document.getElementById('imageInput').files[0];
+        const preview = document.getElementById('preview');
+        const placeholder = document.getElementById('placeholder');
+        
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                placeholder.style.display = 'none';
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    async function uploadImage() {
+        const fileInput = document.getElementById('imageInput');
+        if (fileInput.files.length === 0) {
+            alert("Please select an image first!");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('image', fileInput.files[0]);
+
+        // Change button text to show it's working
+        const btn = document.querySelector('button');
+        btn.innerText = "Analyzing... Please Wait";
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            // Update Counts
+            document.getElementById('rbcCount').innerText = data.counts.RBC;
+            document.getElementById('wbcCount').innerText = data.counts.WBC;
+            document.getElementById('plateletCount').innerText = data.counts.Platelets;
+
+            // Update Image to show Bounding Boxes
+            // Add a timestamp to bypass browser caching
+            document.getElementById('preview').src = data.image + "?t=" + new Date().getTime();
+            
+            // Show Download Button
+            document.getElementById('downloadArea').style.display = 'block';
+            btn.innerText = "Analyze Image";
+            btn.disabled = false;
+
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Analysis failed. Check if the Flask server is running.");
+            btn.innerText = "Analyze Image";
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>

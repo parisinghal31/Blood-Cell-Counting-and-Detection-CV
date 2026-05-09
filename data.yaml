@@ -1,0 +1,13 @@
+# Path to your data folder (relative to where you run train.py)
+path: ./data 
+
+# Paths to the image folders inside 'data'
+train: train/images
+val: valid/images
+test: test/images
+
+# Number of classes
+nc: 3
+
+# Class names in the exact order of their IDs
+names: ['Platelets', 'RBC', 'WBC']
